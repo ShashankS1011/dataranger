@@ -20,7 +20,7 @@ Most CI systems can show JUnit XML as test results. Pass `--junit-out` to write 
 dataranger patrol ... --junit-out report.xml
 ```
 
-There is one test case per incident. An incident that needs a person is a failure, one that was fixed or checked and left alone passes, and one still waiting on late data is skipped. A clean patrol writes a valid report with a single passing case. Writing the report does not change the exit code, so add `--fail-on-escalate` as well when the job itself should fail.
+There is one test case per incident. An incident that needs a person is a failure, one that was fixed or checked and left alone passes, and one still waiting on late data is skipped. A clean patrol writes a valid report with a single passing case. Writing the report does not change the exit code, so add `--fail-on-escalate` as well when the job itself should fail. The path must not be one of the input files, a file in the report folder such as `audit.jsonl`, or the `--summary-md` file, so the report can never replace patrol output or earlier summary text.
 
 ## GitHub Action
 
