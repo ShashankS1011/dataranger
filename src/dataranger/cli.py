@@ -205,6 +205,9 @@ def build_parser() -> argparse.ArgumentParser:
         "print nothing to stdout unless an incident needs review (for cron and CI logs); "
         "notes and errors on stderr stay, and the exit code does not change"))
     pt.add_argument("--summary-md", metavar="PATH", help="also append a Markdown summary to this file (for CI job summaries)")
+    pt.add_argument("--junit-out", metavar="PATH", help=(
+        "also write a JUnit XML report to this file, with one test case per incident, "
+        "for CI systems that show test results"))
     pt.add_argument("--fail-on-escalate", action="store_true", help="exit with code 2 if any incident needs review")
     pt.add_argument("--notify-webhook", metavar="URL", default=None,
                     help="post a summary to this Slack, Teams, Discord, Google Chat, Mattermost or Rocket.Chat "
@@ -461,6 +464,14 @@ def main(argv=None):
                  "category": args.category, "amount": args.amount, "ref_key": args.ref_key}
         if args.allowed_deletions and not args.row_id:
             parser.error("patrol: --allowed-deletions needs --row-id")
+        if args.junit_out:
+            junit_path = Path(args.junit_out)
+            if junit_path.is_dir():
+                parser.error(f"patrol: --junit-out {args.junit_out} is a folder; give a file path")
+            inputs = [args.db, args.sqlite, args.facts_file, args.ref_file, args.manifest_file,
+                      args.playbook, args.allowed_deletions]
+            if any(p and Path(p).resolve() == junit_path.resolve() for p in inputs):
+                parser.error("patrol: --junit-out is one of the input files; write the report to another file")
         if args.row_id and not (any(file_given) or args.db):
             parser.error("patrol: --row-id works with --facts-file or --db sources only")
         mp = Mapping(**{"category": None, "row_id": args.row_id, **{k: v for k, v in given.items() if v is not None}})
@@ -576,6 +587,14 @@ def main(argv=None):
             from .summary import markdown
             with open(args.summary_md, "a", encoding="utf-8") as f:
                 f.write(markdown(res, table, report=str(Path(args.out) / "dashboard.html")))
+        if args.junit_out:
+            from .summary import junit
+            junit_path = Path(args.junit_out)
+            try:
+                junit_path.parent.mkdir(parents=True, exist_ok=True)
+                junit_path.write_text(junit(res, table), encoding="utf-8")
+            except OSError as e:
+                raise SystemExit(f"patrol: could not write the JUnit report to {args.junit_out}: {e}") from None
         print_summary(res, args.out, json_output=args.json, metadata_report=meta_report, quiet=args.quiet)
         escalated = any(r["decision"] == "escalate" for r in res.incidents)
         webhook = args.notify_webhook or os.environ.get("DATARANGER_WEBHOOK")
