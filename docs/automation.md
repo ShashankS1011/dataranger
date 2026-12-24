@@ -12,6 +12,16 @@ A scheduled patrol can run with `--quiet`: it prints nothing to stdout when no i
 
 To run it on a schedule, see the [GitHub Actions example](https://github.com/akshaysharma1088/dataranger/blob/main/examples/scheduled/README.md), the [Airflow DAG example](https://github.com/akshaysharma1088/dataranger/blob/main/examples/airflow/README.md), the [Prefect flow example](https://github.com/akshaysharma1088/dataranger/blob/main/examples/prefect/README.md) and the [Dagster asset example](https://github.com/akshaysharma1088/dataranger/blob/main/examples/dagster/README.md).
 
+## JUnit XML report
+
+Most CI systems can show JUnit XML as test results. Pass `--junit-out` to write the patrol in that format, so incidents sit next to the rest of your checks:
+
+```bash
+dataranger patrol ... --junit-out report.xml
+```
+
+There is one test case per incident. An incident that needs a person is a failure, one that was fixed or checked and left alone passes, and one still waiting on late data is skipped. A clean patrol writes a valid report with a single passing case. Writing the report does not change the exit code, so add `--fail-on-escalate` as well when the job itself should fail.
+
 ## GitHub Action
 
 Run a patrol in CI, after a load or on a schedule. The action writes the result to the job summary, uploads the report, and fails the job when an incident needs a person.
