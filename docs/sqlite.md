@@ -26,11 +26,17 @@ There is no comment-based metadata reader for SQLite, so the metadata check that
 
 This source reads a SQLite file where it is. It does not attach a DuckDB database to it, and `--db` still means a DuckDB file: passing a SQLite file to `--db` fails with DuckDB's own error.
 
-`totals --sqlite` is not part of this change; `totals` still reads a DuckDB table with `--db` or a file with `--facts-file`.
+## Building control totals from SQLite
+
+```bash
+dataranger totals --sqlite shop.db --table raw_transactions --out control_totals.csv
+```
+
+`totals --sqlite` opens the database read-only through the same `file:...?mode=ro` URI, selects only the needed columns, and writes the same control-total layout (`date`, `segment`, `n`, `amount`, with `*` whole-day rows) as `--facts-file` and `--db`. It supports `--key`, `--extras` (`hash_total`, `min_max`), `--distinct`, and `--days` (pushed into the SQLite `SELECT` as an ISO string cutoff). Because SQLite is never written to, use `--out PATH` rather than `--out-table`.
 
 ## Tests
 
-The tests create a temporary SQLite file with the three tables and run a patrol against it, so they need no server and no extra dependency. They cover a patrol end to end, the `--days` cut-off on both the facts and the control totals, a path with a space and a `#`, and the file being byte-identical afterwards.
+The tests create a temporary SQLite file with the tables and run both `patrol` and `totals` against it, so they need no server and no extra dependency. They cover a patrol end to end, `totals --sqlite` matching `--facts-file` (including `--key`, `--extras`, `--distinct`, and `--days`), spaced column names, argument validation, a path with a space and a `#`, and the file being byte-identical afterwards.
 
 ```bash
 pytest -q tests/test_patrol_sqlite.py
