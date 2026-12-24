@@ -108,3 +108,26 @@ def test_junit_out_refuses_a_folder_and_an_input_file(patrol_args, tmp_path, jun
 
     assert excinfo.value.code == 2
     assert (tmp_path / "facts.csv").read_bytes() == before
+
+
+@pytest.mark.parametrize("clash", ["audit.jsonl", "incidents.csv", "dashboard.html",
+                                   "fixed_version.csv", "metadata.csv", "resolutions.jsonl",
+                                   "summary"])
+def test_junit_out_refuses_patrol_outputs_and_the_summary_file(patrol_args, tmp_path, clash):
+    report_dir = tmp_path / "report"
+    report_dir.mkdir()
+    summary = tmp_path / "summary.md"
+    summary.write_text("earlier CI step\n", encoding="utf-8")
+    if clash == "summary":
+        target = summary
+    else:
+        target = report_dir / clash
+        target.write_text("patrol output\n", encoding="utf-8")
+    before = target.read_bytes()
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(patrol_args + ["--summary-md", str(summary), "--junit-out", str(target)])
+
+    assert excinfo.value.code == 2
+    assert target.read_bytes() == before
+    assert summary.read_text(encoding="utf-8") == "earlier CI step\n"
